@@ -1,0 +1,111 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String
+  name         String?
+  phone        String?
+  address      String?   @db.VarChar(500)
+  city         String?   @db.VarChar(100)
+  zipCode      String?   @db.VarChar(20)
+  profileImage String?   @db.LongText
+  role         String    @default("USER") @db.VarChar(20)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  bookings Booking[]
+  payments Payment[]
+  reviews  Review[]
+
+  @@map("users")
+}
+
+model Service {
+  id          String   @id @default(uuid())
+  name        String
+  description String?  @db.LongText
+  category    String?  @db.VarChar(100)
+  price       Decimal  @db.Decimal(10, 2)
+  unit        String?  @default("per_kg") @db.VarChar(50)
+  estimatedTime Int?
+  image       String?  @db.LongText
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  bookings Booking[]
+
+  @@map("services")
+}
+
+model Booking {
+  id            String   @id @default(uuid())
+  userId        String
+  serviceId     String
+  quantity      Int      @default(1)
+  totalPrice    Decimal  @db.Decimal(10, 2)
+  scheduledDate DateTime?
+  pickupAddress String?  @db.VarChar(500)
+  notes         String?  @db.LongText
+  status        String   @default("PENDING") @db.VarChar(50)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  payment Payment?
+  review  Review?
+
+  @@map("bookings")
+}
+
+model Payment {
+  id                    String   @id @default(uuid())
+  bookingId             String   @unique
+  userId                String
+  amount                Decimal  @db.Decimal(10, 2)
+  status                String   @default("PENDING") @db.VarChar(50)
+  stripePaymentIntentId String?  @db.VarChar(255)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("payments")
+}
+
+model Review {
+  id        String   @id @default(uuid())
+  bookingId String   @unique
+  userId    String
+  rating    Int
+  comment   String?  @db.LongText
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("reviews")
+}
+
+model AdminNotification {
+  id        String   @id @default(uuid())
+  bookingId String?
+  message   String?  @db.VarChar(500)
+  type      String?  @db.VarChar(50)
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("adminNotifications")
+}
